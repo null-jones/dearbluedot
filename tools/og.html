@@ -1,0 +1,21 @@
+<!doctype html>
+<!-- The share image. Serve the repo, open this at 1200 × 630 and save it as assets/og.png:
+     chrome headless: see README. -->
+<meta charset="utf-8">
+<link rel="stylesheet" href="../style.css">
+<style>
+  body { width: 1200px; height: 630px; overflow: hidden; position: relative; background: var(--space); color: var(--cloud-4); }
+  canvas { position: absolute; left: 0; top: 0; width: 1200px; height: 632px; z-index: -1; }
+  h1 { font-size: 60px; line-height: 68px; padding: 44px 56px; }
+</style>
+<canvas id="c" width="300" height="158"></canvas>
+<h1>Dear blue dot,<br>it’s beautiful down here.</h1>
+<script type="module">
+  import { drawCalgary, drawStars } from '../calgary.js'
+  const c = document.getElementById('c').getContext('2d')
+  c.fillStyle = '#0b1730'
+  c.fillRect(0, 0, 300, 158)
+  const animate = drawCalgary(c, { w: 300, h: 170, skyTop: 14, horizon: 128, mode: 'dusk' })
+  drawStars(c, 300, 36, [{ left: 8, right: 215, top: 6, bottom: 48 }])
+  animate(c, 150)
+</script>

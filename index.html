@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dear Blue Dot Press: it’s beautiful down here</title>
+  <meta name="description" content="A small studio in Calgary, Alberta, building experiences that celebrate the beauty of our world. Makers of Little Blue Marble.">
+  <meta name="theme-color" content="#0b1730">
+  <link rel="canonical" href="https://dearbluedot.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://dearbluedot.com/">
+  <meta property="og:title" content="Dear blue dot, it’s beautiful down here.">
+  <meta property="og:description" content="Dear Blue Dot Press is a small studio in Calgary, Alberta. We build experiences that celebrate the beauty of our world.">
+  <meta property="og:image" content="https://dearbluedot.com/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/stamp.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/favicon-32.png" sizes="32x32">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="preload" href="fonts/dear-blue-dot-pixel.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="site.js"></script>
+</head>
+<body class="letter">
+  <canvas id="world" aria-hidden="true"></canvas>
+
+  <header class="wrap masthead">
+    <a class="lockup" data-clear href="./" aria-label="Dear Blue Dot Press, home">
+      <img src="assets/stamp.svg" width="32" height="32" alt="">
+      Dear Blue Dot Press
+    </a>
+    <button id="motion" class="square" type="button" aria-label="Pause animation" hidden>
+      <svg width="16" height="16" viewBox="0 0 8 8" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M1 1h2v6H1zM5 1h2v6H5z"/></svg>
+    </button>
+  </header>
+
+  <main>
+    <section class="wrap opening">
+      <div class="words" data-clear>
+        <h1>Dear blue dot, <span>it’s beautiful down here.</span></h1>
+        <p>We’re Dear Blue Dot Press, a small studio in Calgary, Alberta. We build experiences that celebrate the beauty of our world.</p>
+      </div>
+      <div class="globe" data-clear>
+        <canvas id="globe" role="img" aria-label="Pixel-art Earth, turning slowly, with a light marking Calgary"></canvas>
+      </div>
+    </section>
+
+    <section class="wrap marble" aria-labelledby="marble">
+      <figure data-clear>
+        <div class="frame"><div class="mat"><div class="print">
+          <canvas id="print" width="640" height="640" role="img" aria-label="The whole Earth, photographed by a weather satellite, as a framed print"></canvas>
+          <p aria-hidden="true">The day we met</p>
+        </div></div></div>
+      </figure>
+      <div class="words" data-clear>
+        <h2 id="marble">Our first project is Little Blue Marble.</h2>
+        <p>Pick a day you’d like to keep. We’ll find the picture a weather satellite took of the whole Earth that day, add your words, and print it for your wall.</p>
+        <p class="next"><a class="button" href="https://littlebluemarble.com/">littlebluemarble.com</a> <span>Opening soon</span></p>
+      </div>
+    </section>
+
+    <section class="wrap calgary" aria-labelledby="calgary">
+      <div class="words" data-clear>
+        <h2 id="calgary">Posted from Calgary.</h2>
+        <p>The prairie stops here and the Rockies start. <span id="now">When a chinook blows in, the whole sky lights up.</span></p>
+        <p>Write back any time: <a href="mailto:help@littlebluemarble.com">help@littlebluemarble.com</a></p>
+      </div>
+      <div class="view" id="view" role="img" aria-label="Pixel-art Calgary: the Rockies, downtown, the Peace Bridge over the Bow River and a red mailbox"></div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <p>© 2026 Dear Blue Dot Press</p>
+    <p><a href="brand/">Brand guide</a></p>
+    <p class="credit">Coastlines: NASA Blue Marble. Satellite image: NOAA.</p>
+  </footer>
+</body>
+</html>

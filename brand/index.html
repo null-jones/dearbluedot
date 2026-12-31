@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Brand guide · Dear Blue Dot Press</title>
+  <meta name="description" content="How Dear Blue Dot Press looks, moves and sounds: the stamp, the pixels, the palette and the pixel typeface.">
+  <meta name="theme-color" content="#0b1730">
+  <link rel="canonical" href="https://dearbluedot.com/brand/">
+  <link rel="icon" href="../assets/stamp.svg" type="image/svg+xml">
+  <link rel="icon" href="../assets/favicon-32.png" sizes="32x32">
+  <link rel="stylesheet" href="../style.css">
+  <script type="module" src="brand.js"></script>
+</head>
+<body class="guide">
+  <div class="cover">
+    <header class="wrap masthead">
+      <a class="lockup" href="../" aria-label="Dear Blue Dot Press, home">
+        <img src="../assets/stamp.svg" width="32" height="32" alt="">
+        Dear Blue Dot Press
+      </a>
+      <button id="motion" class="square" type="button" aria-label="Pause animation" hidden>
+        <svg width="16" height="16" viewBox="0 0 8 8" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M1 1h2v6H1zM5 1h2v6H5z"/></svg>
+      </button>
+    </header>
+    <div class="wrap">
+      <img class="big" src="../assets/stamp.svg" width="320" height="320" alt="">
+      <h1>How we write to the planet.</h1>
+      <p>Our name is the way a letter starts, so everything we make is a small letter to the Earth: warm, short, and posted from somewhere in particular.</p>
+      <nav class="contents" aria-label="In this guide">
+        <a href="#motto">Motto</a><a href="#stamp">Stamp</a><a href="#pixels">Pixels</a><a href="#colour">Colour</a><a href="#type">Type</a><a href="#skies">Skies</a><a href="#cast">Cast</a><a href="#motion-rules">Motion</a><a href="#voice">Voice</a><a href="#family">Family</a>
+      </nav>
+    </div>
+  </div>
+
+  <main>
+    <section class="wrap" id="motto">
+      <h2>“It’s beautiful down here.”</h2>
+      <p class="lead">That’s the motto. It follows the name like the next line of a letter: “Dear blue dot, it’s beautiful down here.” Use it on its own when our name is already in view.</p>
+      <p class="lead">When people need to know what we do, say: “We build experiences that celebrate the beauty of our world.”</p>
+    </section>
+
+    <section class="wrap" id="stamp">
+      <h2>The stamp</h2>
+      <p class="lead">A letter needs a stamp, and ours has the Earth in its window. Put it before the name, or use it alone where space is short.</p>
+      <div class="pair">
+        <div class="board"><span class="lockup clear"><img src="../assets/stamp-light.svg" width="64" height="64" alt="">Dear Blue Dot Press</span></div>
+        <div class="board dark"><span class="lockup"><img src="../assets/stamp.svg" width="64" height="64" alt="">Dear Blue Dot Press</span></div>
+        <div class="board"><div class="sizes">
+          <figure><img src="../assets/stamp-light.svg" width="16" height="16" alt="Stamp at 16 pixels"><figcaption><small>16</small></figcaption></figure>
+          <figure><img src="../assets/stamp-light.svg" width="32" height="32" alt="Stamp at 32 pixels"><figcaption><small>32</small></figcaption></figure>
+          <figure><img src="../assets/stamp-light.svg" width="64" height="64" alt="Stamp at 64 pixels"><figcaption><small>64</small></figcaption></figure>
+          <figure><img src="../assets/stamp-light.svg" width="96" height="96" alt="Stamp at 96 pixels"><figcaption><small>96</small></figcaption></figure>
+        </div></div>
+        <div class="board mid"><div class="sizes">
+          <img src="../assets/stamp-paper.svg" width="96" height="96" alt="One-colour stamp, light">
+          <span style="background:#edf8f3;padding:16px"><img src="../assets/stamp-ink.svg" width="96" height="96" alt="One-colour stamp, dark"></span>
+        </div></div>
+      </div>
+      <p class="note" style="margin-top:20px">It’s drawn on a 16 by 16 grid, so size it in multiples of 16. Leave a quarter of its width clear on every side. Use the one-colour version for rubber stamps, engraving and single-ink printing. On white or pale backgrounds, use the light-background version, whose edge is a deeper blue.</p>
+      <ul class="downloads">
+        <li><a href="../assets/stamp.svg" download>Stamp for dark backgrounds, SVG</a></li>
+        <li><a href="../assets/stamp-light.svg" download>Stamp for light backgrounds, SVG</a></li>
+        <li><a href="../assets/stamp-1024.png" download>Stamp, 1024px PNG</a></li>
+        <li><a href="../assets/stamp-ink.svg" download>One colour, dark</a></li>
+        <li><a href="../assets/stamp-paper.svg" download>One colour, light</a></li>
+      </ul>
+    </section>
+
+    <section class="wrap" id="pixels">
+      <h2>Pixels</h2>
+      <p class="lead">From far enough away, the whole world is one pixel. We draw it with a few more, and these rules keep them tidy.</p>
+      <ol class="rules">
+        <li><canvas data-rule="size"></canvas><h3>One size of pixel</h3><p>Every drawing in a view shares one grid: 4px on a desktop, 3px on a phone. Get closer by drawing more pixels, not bigger ones.</p></li>
+        <li><canvas data-rule="light"></canvas><h3>Light from the upper left</h3><p>Lit edges face up and left, shade falls down and right. It’s the same for planets, towers and picture frames.</p></li>
+        <li><canvas data-rule="dither"></canvas><h3>Dots, not gradients</h3><p>Blend one colour into the next with a 4 by 4 dither. No soft shadows, blurs or see-through layers.</p></li>
+        <li><canvas data-rule="corner"></canvas><h3>Notched corners</h3><p>Buttons and boxes lose one pixel at each corner. Nothing is rounded.</p></li>
+        <li><canvas data-rule="move"></canvas><h3>Whole steps only</h3><p>Things move and scale by whole pixels. Never rotate a drawing; redraw it.</p></li>
+        <li><canvas data-rule="photo" width="96" height="96"></canvas><h3>Photographs stay photographs</h3><p>Pixels are for our own drawings. Show real imagery and finished products as they are.</p></li>
+      </ol>
+    </section>
+
+    <section class="wrap" id="colour">
+      <h2>Colour</h2>
+      <p class="lead">The palette is the planet’s: water, land and cloud, each in steps from shade to light, with space behind them. Select a colour to copy it.</p>
+      <div id="ramps"></div>
+      <p class="note" id="copied" role="status">Set text in ink on cloud, or cloud on space. Lamp is for one small light at a time: a lit window, home on the globe, keyboard focus. Post red belongs to the mailbox and the tower. Don’t set text in either.</p>
+    </section>
+
+    <section class="wrap" id="type">
+      <h2>Type</h2>
+      <p class="lead">One typeface, seen from two distances. Fraunces is for reading. Dear Blue Dot Pixel is Fraunces redrawn on a grid 20 pixels tall, for headlines and labels.</p>
+      <div class="specimen">
+        <p style="font-size:80px;line-height:88px">Dear blue dot,</p>
+        <p style="font-size:40px;line-height:48px">Aa Bb Cc Dd Ee Ff Gg Hh Ii Jj Kk Ll Mm Nn Oo Pp Qq Rr Ss Tt Uu Vv Ww Xx Yy Zz 0123456789</p>
+        <p style="font-size:20px;line-height:24px">Posted from Calgary, 51.05° N, 114.07° W →</p>
+      </div>
+      <p class="note" style="margin-top:20px">Set the pixel face at 20, 40, 60 or 80px so its squares stay square, in sentence case, for a line or two at most. Set everything longer in Fraunces at 16px or more, with a line height near 1.6. Both are free to use under the SIL Open Font License.</p>
+      <ul class="downloads">
+        <li><a href="../fonts/dear-blue-dot-pixel.ttf" download>Dear Blue Dot Pixel, TTF</a></li>
+        <li><a href="../fonts/dear-blue-dot-pixel.woff2" download>Dear Blue Dot Pixel, WOFF2</a></li>
+        <li><a href="../fonts/OFL.txt">Licence</a></li>
+      </ul>
+    </section>
+
+    <section class="wrap" id="skies">
+      <h2>Four skies</h2>
+      <p class="lead">Home is Calgary, and it has a sky for each part of the day. Our website uses whichever one is outside the window.</p>
+      <div class="pair">
+        <figure><div class="scene"><canvas data-sky="dawn" role="img" aria-label="Pixel Calgary at dawn, under a pink and violet sky"></canvas></div><figcaption>Dawn</figcaption></figure>
+        <figure><div class="scene"><canvas data-sky="day" role="img" aria-label="Pixel Calgary by day, under a blue sky"></canvas></div><figcaption>Day</figcaption></figure>
+        <figure><div class="scene"><canvas data-sky="dusk" role="img" aria-label="Pixel Calgary at dusk, under an orange chinook arch"></canvas></div><figcaption>Dusk, under a chinook arch</figcaption></figure>
+        <figure><div class="scene"><canvas data-sky="night" role="img" aria-label="Pixel Calgary at night, with the windows lit"></canvas></div><figcaption>Night</figcaption></figure>
+      </div>
+      <p class="note" style="margin-top:20px">Skies always start as space at the top. The skyline is a fond arrangement, not a map: keep the tower and the mountains, and move the rest to suit.</p>
+    </section>
+
+    <section class="wrap" id="cast">
+      <h2>The cast</h2>
+      <p class="lead">Small things that can turn up in a scene. One or two is plenty.</p>
+      <div class="cast" id="sprites"></div>
+    </section>
+
+    <section class="wrap" id="motion-rules">
+      <h2>Motion</h2>
+      <p class="lead">Unhurried, at about six frames a second. The Earth turns eastward, the way it really does. The train crosses town, windows go dark, stars blink.</p>
+      <p class="lead">Give people one button that pauses everything. For anyone who asks their device for less motion, start still.</p>
+    </section>
+
+    <section class="wrap" id="voice">
+      <h2>Voice</h2>
+      <p class="lead">Write to one reader, the way you’d write a postcard. Say what you saw. Use plain words, Canadian spelling and sentence case, and stop when the card is full.</p>
+      <table>
+        <thead><tr><th scope="col">We’d write</th><th scope="col">We wouldn’t</th></tr></thead>
+        <tbody>
+          <tr><td>Pick a day you’d like to keep.</td><td>Unlock timeless memories.</td></tr>
+          <tr><td>A small studio in Calgary.</td><td>A leading creative innovation company.</td></tr>
+          <tr><td>That didn’t send. Try again?</td><td>Oops! Houston, we have a problem!</td></tr>
+        </tbody>
+      </table>
+      <p class="note" style="margin-top:20px">Write the name in full: Dear Blue Dot Press. After that, “the Press” or “we”. Keep space puns to none, and let the planet be the impressive part.</p>
+    </section>
+
+    <section class="wrap" id="family">
+      <h2>With Little Blue Marble</h2>
+      <p class="lead">The Press is the studio, and Little Blue Marble is a thing we made. They share an Earth and a typeface, but each keeps its own look.</p>
+      <table class="three">
+        <thead><tr><th scope="col"><span class="maker"><img src="../assets/stamp-light.svg" width="32" height="32" alt="">The Press</span></th><th scope="col">Little Blue Marble</th></tr></thead>
+        <tbody>
+          <tr><td>Drawn in pixels</td><td>Shown in photographs</td></tr>
+          <tr><td>Set at night, against space</td><td>Set in daylight, on warm paper</td></tr>
+          <tr><td>The stamp</td><td>The marble</td></tr>
+          <tr><td>Headlines in Dear Blue Dot Pixel</td><td>Headlines in Fraunces</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:32px">Sign the things we make with one line, small, near the bottom:</p>
+      <div class="board" style="margin-top:16px;min-height:120px"><span class="maker"><img src="../assets/stamp-light.svg" width="32" height="32" alt="">Made by Dear Blue Dot Press in Calgary</span></div>
+    </section>
+  </main>
+
+  <footer><div class="wrap"><p>© 2026 Dear Blue Dot Press</p><p><a href="../">Back to the letter</a></p></div></footer>
+</body>
+</html>
