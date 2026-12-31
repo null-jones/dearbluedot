@@ -1,7 +1,7 @@
 // The turning Earth. Coastlines come from a NASA Blue Marble land mask; the
 // drawing began life at the foot of littlebluemarble.com.
-import { CLOUD, LAMP, LAND, OCEAN } from './palette.js?v=a19fbc6d'
-import { drawSprite } from './sprites.js?v=a19fbc6d'
+import { CLOUD, LAMP, LAND, OCEAN } from './palette.js?v=aab9e711'
+import { drawSprite } from './sprites.js?v=aab9e711'
 
 const TAU = Math.PI * 2
 const RAD = Math.PI / 180

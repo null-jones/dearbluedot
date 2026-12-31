@@ -1,5 +1,5 @@
 // Small drawings, one character per pixel.
-import { CLOUD, INK, POST, SPACE } from './palette.js?v=a19fbc6d'
+import { CLOUD, INK, POST, SPACE } from './palette.js?v=aab9e711'
 
 export const SPRITES = {
   satellite: ['bb.w.bb', 'bbwwwbb', 'bb.w.bb'],

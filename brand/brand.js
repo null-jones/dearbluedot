@@ -1,6 +1,6 @@
-import { drawCalgary, drawStars, GROUND } from '../calgary.js?v=a19fbc6d'
-import { CLOUD, INK, LAMP, LAND, OCEAN, POST, SPACE } from '../palette.js?v=a19fbc6d'
-import { drawSprite, SPRITES } from '../sprites.js?v=a19fbc6d'
+import { drawCalgary, drawStars, GROUND } from '../calgary.js?v=aab9e711'
+import { CLOUD, INK, LAMP, LAND, OCEAN, POST, SPACE } from '../palette.js?v=aab9e711'
+import { drawSprite, SPRITES } from '../sprites.js?v=aab9e711'
 
 const PX = 4
 const $ = s => document.querySelector(s)

@@ -1,6 +1,6 @@
-import { createGlobe, loadLand, MARGIN } from './globe.js?v=a19fbc6d'
-import { drawCalgary, drawStars, GROUND, skyNow } from './calgary.js?v=a19fbc6d'
-import { SKIES, SPACE } from './palette.js?v=a19fbc6d'
+import { createGlobe, loadLand, MARGIN } from './globe.js?v=aab9e711'
+import { drawCalgary, drawStars, GROUND, skyNow } from './calgary.js?v=aab9e711'
+import { SKIES, SPACE } from './palette.js?v=aab9e711'
 
 const BEAT = 170 // ms: slow enough to see each frame
 const $ = id => document.getElementById(id)

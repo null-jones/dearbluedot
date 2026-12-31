@@ -1,6 +1,6 @@
 // Calgary in pixels: the Rockies, downtown, the Peace Bridge and a mailbox.
-import { CLOUD, LAMP, POST, SKIES, SPACE } from './palette.js?v=a19fbc6d'
-import { drawSprite } from './sprites.js?v=a19fbc6d'
+import { CLOUD, LAMP, POST, SKIES, SPACE } from './palette.js?v=aab9e711'
+import { drawSprite } from './sprites.js?v=aab9e711'
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 const threshold = (x, y) => (BAYER[(y & 3) * 4 + (x & 3)] + .5) / 16
@@ -63,8 +63,8 @@ export function drawCalgary(ctx, { w, h, skyTop, horizon, mode }) {
   const base = horizon + 4 // where the towers stand
   const river = { top: base + 5, bottom: base + 29 }
   const lamps = []
-  const bridge = { length: Math.min(98, Math.floor(w * .56)) }
-  bridge.left = Math.max(15, cx - 30 - bridge.length)
+  const bridge = { length: Math.min(108, Math.floor(w * .62)) }
+  bridge.left = Math.max(12, cx - 22 - bridge.length)
 
   drawSky()
   drawMountains()
@@ -308,7 +308,7 @@ export function drawCalgary(ctx, { w, h, skyTop, horizon, mode }) {
   // headland, so the bridge can leave it almost level.
   function shore(x) {
     const t = Math.max(0, Math.min(1, (x - bridge.left - 3) / 30))
-    const head = 13 * (1 - t * t * (3 - 2 * t))
+    const head = 17 * (1 - t * t * (3 - 2 * t))
     return river.bottom + Math.round(1.6 * Math.sin(x * .043 + .6) + Math.sin(x * .13 + 1) - head)
   }
 
@@ -339,133 +339,102 @@ export function drawCalgary(ctx, { w, h, skyTop, horizon, mode }) {
     const from = bridge.left - 1
     if (x < from) return 0
     const t = Math.min(1, (x - from) / 42)
-    return Math.round(shore(bridge.left) + 5 + 18 * t * t * (3 - 2 * t) + 1.4 * Math.sin((x - from) * .05) * t)
+    return Math.round(shore(bridge.left) + 5 + 22 * t * t * (3 - 2 * t) + 1.4 * Math.sin((x - from) * .05) * t)
   }
 
   /*
-   * The Peace Bridge: a glass-roofed tube of red steel, straight across with
-   * nothing standing in the river. It is worked out in three dimensions and then
-   * drawn as pixels: an oval swept from the near bank to downtown, with ribbons
-   * of steel winding around it both ways. You look into its near end.
+   * The Peace Bridge, from photographs: an oval tube of red steel, level and the
+   * same size all the way along, with nothing standing in the river. Two sets of
+   * ribbons wind around it and cross in big X's, silver glass covers the top, and
+   * pale railings run along the path. The ends are cut on a slant, so two thick
+   * arms sweep down from the roof to white footings on each bank.
+   *
+   * It is worked out in three dimensions and drawn as pixels, without
+   * perspective: s runs along it, a runs around it.
    */
   function drawBridge() {
     const { left, length } = bridge
     const dim = mode === 'night' || mode === 'dusk'
-    const steel = dim ? ['#ef7a62', POST, '#a83a3c', '#6d2838'] : ['#f79a80', '#ef6a50', POST, '#a02f2d']
+    const steel = dim ? ['#d9544a', '#b93a3a', '#8f2c38', '#5f2234'] : ['#e8604c', '#cf3f38', '#a82f32', '#7a2430']
     const [light, mid, dark] = c.stone
-    // After dark the roof holds the sky and the light sits low, over the path
-    const pane = c.lit ? [c.glass[0], c.glass[1], '#fbe3ae'] : c.glass
+    const rail = c.lit ? '#fbe3ae' : light
 
-    const shade = c.lit ? c.glass[2] : c.water
-
-    // Pixels per unit at each end; the ratio is what makes it recede.
-    const near = 3.1
-    const far = 1.1
-    const wide = 4.1
+    const foot = shore(left) + 1 // the path, where it leaves the near bank
+    const rise = foot - (base + 3)
+    const size = 2.25 // pixels in a unit
+    const wide = 4
     const high = 3
-    const eye = base - 5.5
-    const foot = shore(left) + 2
-    const seen = left + length * 1.15 // the point straight ahead of the viewer
-    const drop = [(foot - eye) / near, (base + 2.5 - eye) / far] // deck below the eye
-    const at = [(left - seen) / near, (left + length - 4 - seen) / far]
-    const deep = [90 / near, 90 / far]
-    const along = [at[1] - at[0], deep[1] - deep[0]]
-    const span = Math.hypot(...along)
-    const side = [along[1] / span, -along[0] / span] // toward the viewer's side
+    const deck = 1.5 // the path's height inside the tube
+    const cut = 15 / length // how far the slanted ends reach
 
-    const spot = (s, out, up) => {
-      const z = deep[0] + s * along[1] + out * side[1]
-      const k = 90 / z
-      return [seen + k * (at[0] + s * along[0] + out * side[0]), eye + k * (drop[0] + s * (drop[1] - drop[0]) - up), z]
-    }
+    const spot = (s, out, up) => [
+      left + s * length + out * size * .5,
+      foot - s * rise + out * size * .24 - (up - deck) * size,
+    ]
+    const wall = (s, a) => spot(s, wide * Math.cos(a), high + high * Math.sin(a))
+    const facing = a => Math.cos(a) / wide * .87 + Math.sin(a) / high * .25 > 0
+    // How far in from the end the tube starts: nothing at the path, most at the roof
+    const start = up => up > -.5 ? cut * (up + .5) / 1.5 : cut * (-.5 - up)
+
     const paint = new Map()
     const dot = (x, y, colour) => paint.set(Math.round(y) * w + Math.round(x), colour)
-
-    // What lies under it: shade on the water, broken by the current
-    for (let s = 0; s < 1; s += .002) {
-      for (let out = -wide; out <= wide; out += .3) {
-        const [x, y] = spot(s, out, -2.6)
-        if (y > river.top + 1 && y < shore(Math.round(x)) - 1 && Math.round(y) % 4) dot(x, y, c.water)
+    const steps = length * 5
+    const turns = Math.round(length / 11) / 2
+    const ribbon = (s, a) => [1, -1].some(way => {
+      const turn = (a / Math.PI + way * s * turns * 2)
+      return Math.abs(turn - Math.round(turn)) < .105
+    })
+    const sweep = visit => {
+      for (let i = steps; i >= 0; i--) {
+        const s = i / steps
+        for (let j = 0; j < 180; j++) {
+          const a = j / 90 * Math.PI
+          const up = Math.sin(a)
+          const inside = Math.min(s, 1 - s) - start(up)
+          if (inside >= 0) visit(s, a, up, inside * length)
+        }
       }
     }
 
-    const turns = 2.1
-    const steps = 760
-    const around = 200
-    const wall = (s, a) => spot(s, wide * Math.cos(a), high + high * Math.sin(a))
-    // Whether the outside of the tube faces the viewer at this angle
-    const facing = (s, a) => {
-      const [x, y, z] = wall(s, a)
-      const k = 90 / z
-      const n = Math.cos(a) / wide
-      return n * side[0] * (x - seen) / k + n * side[1] * z - Math.sin(a) / high * (y - eye) / k < 0
+    // Its shade on the water
+    for (let x = left + 12; x < left + length - 4; x++) {
+      const s = (x - left) / length
+      const y = Math.round(foot - s * rise + 9 - 3 * s)
+      for (let j = 0; j < 4; j++) if (y + j < shore(x) - 1 && (y + j) % 3) px(x, y + j, c.water)
     }
-    const ribbon = (s, a, thick) => [1, -1].some(way => {
-      const turn = (a / (2 * Math.PI) + way * s * turns) * 4
-      return Math.abs(turn - Math.round(turn)) < thick
+
+    // The far wall, seen through the open ends; the path; then the near wall
+    sweep((s, a, up, inside) => {
+      if (facing(a)) return
+      const [x, y] = wall(s, a)
+      dot(x, y, inside < 2.4 ? steel[2] : ribbon(s, a) ? steel[3] : up > .3 ? c.glass[2] : up > -.5 ? rail : steel[3])
+    })
+    for (let i = steps; i >= 0; i--) {
+      for (let out = -wide * .8; out <= wide * .8; out += .15) dot(...spot(i / steps, out, deck), mid)
+    }
+    sweep((s, a, up, inside) => {
+      if (!facing(a)) return
+      const [x, y] = wall(s, a)
+      const arm = inside < 3.2 && up > -.6
+      dot(x, y, arm ? steel[up > .2 ? 0 : 1]
+        : up < -.8 ? steel[3]
+          : up < -.55 ? steel[2]
+            : ribbon(s, a) ? steel[up > .6 ? 0 : 1]
+              : up > .72 ? c.glass[0]
+                : up > .2 ? c.glass[1]
+                  : up > -.2 ? c.glass[2] : rail)
     })
 
-    // Far wall first, seen through the glass, then the floor, then the near wall.
-    for (let i = steps; i >= 0; i--) {
-      const s = i / steps
-      for (let j = 0; j < around; j++) {
-        const a = j / around * 2 * Math.PI
-        if (facing(s, a)) continue
-        const [x, y] = wall(s, a)
-        const up = Math.sin(a)
-        dot(x, y, up > .7 ? pane[1] : up > .15 ? (c.lit ? shade : pane[2]) : c.lit ? pane[2] : shade)
-      }
+    // White footings, one on each bank
+    const footing = (x, y, width) => {
+      px(x, y, dim ? mid : '#f4f5f2', width)
+      px(x, y + 1, light, width, 2)
+      px(x + 1, y + 3, mid, width - 2, 2)
+      px(x + width - 3, y + 1, dark, 3, 3)
     }
-    for (let i = steps; i >= 0; i--) {
-      const s = i / steps
-      for (let out = -wide * .72; out <= wide * .72; out += .2) {
-        const [x, y] = spot(s, out, .75)
-        dot(x, y, Math.abs(out) < .35 ? light : mid)
-      }
-    }
-    for (let i = steps; i >= 0; i--) {
-      const s = i / steps
-      for (let j = 0; j < around; j++) {
-        const a = j / around * 2 * Math.PI
-        if (!facing(s, a)) continue
-        const [x, y] = wall(s, a)
-        const up = Math.sin(a)
-        if (up < -.62) dot(x, y, steel[3])
-        else if (up < -.42) dot(x, y, steel[2])
-        else if (ribbon(s, a, .1)) dot(x, y, up > .72 ? steel[0] : up > .1 ? steel[1] : steel[2])
-        else if (up > .5) dot(x, y, pane[0])
-        else dot(x, y, up > 0 ? pane[1] : pane[2])
-      }
-    }
-    // A rail along the top, to hold the outline against the city
-    for (let i = steps; i >= 0; i--) {
-      let ridge = [0, Infinity]
-      for (let a = .9; a < 2.3; a += .05) {
-        const point = wall(i / steps, a)
-        if (point[1] < ridge[1]) ridge = point
-      }
-      dot(ridge[0], ridge[1], steel[1])
-    }
-    // The rim of the near end, thick enough to catch the light
-    for (let j = 0; j < 400; j++) {
-      const a = j / 400 * 2 * Math.PI
-      for (const grow of [1, 1.12]) {
-        const [x, y] = spot(0, wide * grow * Math.cos(a), high + high * grow * Math.sin(a))
-        dot(x, y, Math.sin(a) > .5 ? steel[0] : Math.sin(a) > -.5 ? steel[1] : steel[2])
-      }
-    }
-
-    // Stone under each landing, then the bridge itself
-    const [endX, endY] = spot(1, 0, 0)
-    px(endX - 5, endY, light, 12)
-    px(endX - 5, endY + 1, mid, 12, 2)
-    px(left - 11, foot - 1, light, 24)
-    px(left - 11, foot, mid, 24, 3)
-    px(left + 8, foot, dark, 5, 3)
+    footing(left - 9, foot, 15)
+    footing(left + length - 4, base + 3, 11)
     paint.forEach((colour, n) => px(n % w, Math.floor(n / w), colour))
-    // The path runs in through the open end
-    const floor = Math.round(spot(0, 0, .75)[1])
-    for (let y = floor; y < foot + 3; y++) px(left - 4 - (y - floor >> 1), y, y % 3 ? mid : light, 8 + (y - floor))
   }
 
   function spruce(x, y, size) {
