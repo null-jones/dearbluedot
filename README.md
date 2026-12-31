@@ -40,6 +40,11 @@ For the share image, serve the site and run Chrome with `--headless=new
 --hide-scrollbars --window-size=1200,630 --virtual-time-budget=4000
 --screenshot=assets/og.png http://localhost:4173/tools/og.html`.
 
+`assets/print.webp` is a real print file, shrunk for the web: the shop's own
+renderer, its Classic layout on black, and the GOES-19 image from 16 July 2026
+at 17:00 UTC. If the shop changes its layouts, render it again there. The frame
+and mount around it are drawn in `style.css`.
+
 ## Moving dearbluedot.com here from Squarespace
 
 1. In this repository: Settings → Pages → Custom domain → `dearbluedot.com`.

@@ -98,16 +98,15 @@ a:hover { text-decoration-color: var(--lamp); }
 .globe canvas { cursor: grab; touch-action: pan-y; margin: calc(var(--px) * -14); }
 .globe canvas:active { cursor: grabbing; }
 
-.marble { display: grid; grid-template-columns: 440px minmax(0, 1fr); gap: 96px; align-items: center; padding-block: 110px; }
-.marble h2, .calgary h2 { margin-bottom: 20px; }
+.marble { display: grid; grid-template-columns: minmax(0, 560px) minmax(300px, 1fr); gap: 80px; align-items: center; padding-block: 110px; }
+.marble h2, .calgary h2 { margin-bottom: 20px; text-wrap: balance; }
 .next { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 28px !important; }
 
-/* A frame with pixel corners: light on the top and left, like everything here. */
-.frame { padding: 16px; background: #c58b55; box-shadow: inset 4px 4px #e0ae76, inset -4px -4px #8d5a35, 12px 12px #081126; }
-.mat { padding: 36px; background: var(--cloud-4); box-shadow: inset 4px 4px var(--cloud-3); }
-.print { background: #000; padding: 20px 20px 18px; text-align: center; }
-.print canvas { width: 100%; height: auto; image-rendering: auto; }
-.print p { color: #fff !important; font-size: 19px; line-height: 1.2; margin-top: 14px; }
+/* The shop's natural wood frame and white mount, near enough to scale, with pixel
+   corners: light on the top and left, like everything here. */
+.frame { padding: 20px; background: #c58b55; box-shadow: inset 4px 4px #e0ae76, inset -4px -4px #8d5a35, 12px 12px #081126; }
+.mat { padding: 44px; background: #f4f5f2; box-shadow: inset 4px 4px #cfd6d6; }
+.print canvas { display: block; width: 100%; height: auto; image-rendering: auto; }
 
 .calgary { padding-top: 70px; }
 .view { height: calc(var(--px) * 192); }
@@ -119,12 +118,12 @@ a:hover { text-decoration-color: var(--lamp); }
 @media (max-width: 960px) {
   .opening { grid-template-columns: minmax(0, 1fr); padding-top: 24px; min-height: 0; gap: 40px; }
   .marble { grid-template-columns: minmax(0, 1fr); gap: 44px; padding-block: 72px; }
-  .marble figure { width: min(100%, 440px); }
+  .marble figure { width: min(100%, 560px); }
   .credit { margin-left: 0; }
 }
 @media (max-width: 500px) {
+  .frame { padding: 12px; }
   .mat { padding: 24px; }
-  .print { padding: 14px; }
 }
 
 /* ── Brand guide ────────────────────────────────────────────────────────── */

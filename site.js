@@ -1,6 +1,6 @@
-import { createGlobe, loadLand, MARGIN } from './globe.js?v=2b36f436'
-import { drawCalgary, drawStars, GROUND, skyNow } from './calgary.js?v=2b36f436'
-import { SKIES, SPACE } from './palette.js?v=2b36f436'
+import { createGlobe, loadLand, MARGIN } from './globe.js?v=a19fbc6d'
+import { drawCalgary, drawStars, GROUND, skyNow } from './calgary.js?v=a19fbc6d'
+import { SKIES, SPACE } from './palette.js?v=a19fbc6d'
 
 const BEAT = 170 // ms: slow enough to see each frame
 const $ = id => document.getElementById(id)
@@ -85,25 +85,27 @@ for (const type of ['pointerup', 'pointercancel']) globe.addEventListener(type, 
 
 /* ── The print: pixels first, then the photograph ────────────────────────── */
 
+const FULL = 1280
+
 async function develop() {
   const canvas = $('print')
   const p = canvas.getContext('2d')
   const photo = new Image()
-  photo.src = 'assets/earth.webp'
+  photo.src = 'assets/print.webp'
   await photo.decode()
   const small = new OffscreenCanvas(1, 1)
   const at = size => {
     small.width = small.height = size
     small.getContext('2d').drawImage(photo, 0, 0, size, size)
     p.imageSmoothingEnabled = false
-    p.drawImage(small, 0, 0, 640, 640)
+    p.drawImage(small, 0, 0, FULL, FULL)
   }
-  if (reduced.matches) return at(640)
+  if (reduced.matches) return at(FULL)
   at(16)
   new IntersectionObserver(([entry], seen) => {
     if (!entry.isIntersecting) return
     seen.disconnect()
-    ;[20, 32, 40, 64, 80, 128, 160, 320, 640].forEach((size, n) => setTimeout(at, 500 + n * 230, size))
+    ;[20, 32, 40, 64, 80, 128, 160, 320, FULL].forEach((size, n) => setTimeout(at, 500 + n * 230, size))
   }, { threshold: .6 }).observe(canvas)
 }
 
