@@ -1,5 +1,5 @@
 import { createGlobe, loadLand, MARGIN } from './globe.js'
-import { drawCalgary, drawStars, skyNow } from './calgary.js'
+import { drawCalgary, drawStars, GROUND, skyNow } from './calgary.js'
 import { SKIES, SPACE } from './palette.js'
 
 const BEAT = 170 // ms: slow enough to see each frame
@@ -26,7 +26,7 @@ function paint() {
     return { left: r.left / px - 3, right: r.right / px + 3, top: (r.top - top) / px - 3, bottom: (r.bottom - top) / px + 3 }
   }
   const view = cells($('view'))
-  const horizon = Math.floor(view.bottom - 44)
+  const horizon = Math.floor(view.bottom - GROUND)
   const skyTop = Math.floor(view.top - 2)
 
   still = new OffscreenCanvas(w, h)

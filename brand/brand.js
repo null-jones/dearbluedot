@@ -1,4 +1,4 @@
-import { drawCalgary, drawStars } from '../calgary.js'
+import { drawCalgary, drawStars, GROUND } from '../calgary.js'
 import { CLOUD, INK, LAMP, LAND, OCEAN, POST, SPACE } from '../palette.js'
 import { drawSprite, SPRITES } from '../sprites.js'
 
@@ -52,7 +52,7 @@ for (const [title, colours] of Object.entries(RAMPS)) {
 }
 
 /* Cast */
-for (const [name, label] of Object.entries({ satellite: 'Satellite', letter: 'Letter', mailbox: 'Mailbox', train: 'CTrain', moon: 'Moon' })) {
+for (const [name, label] of Object.entries({ satellite: 'Satellite', letter: 'Letter', mailbox: 'Mailbox', writer: 'Writer', goose: 'Goose', train: 'CTrain', moon: 'Moon' })) {
   const figure = document.createElement('figure')
   const canvas = document.createElement('canvas')
   drawSprite(size(canvas, SPRITES[name][0].length, SPRITES[name].length, 8), name, 0, 0, name === 'train' ? { i: LAMP } : {})
@@ -135,13 +135,13 @@ function paint() {
   for (const scene of scenes) {
     const px = innerWidth <= 760 ? 2 : 3
     const w = Math.ceil(scene.canvas.parentElement.clientWidth / px)
-    const h = 168
+    const h = 124 + GROUND
     scene.live = size(scene.canvas, w, h, px)
     scene.still = new OffscreenCanvas(w, h)
     const s = scene.still.getContext('2d')
     s.fillStyle = SPACE
     s.fillRect(0, 0, w, h)
-    scene.animate = drawCalgary(s, { w, h, skyTop: 4, horizon: 128, mode: scene.mode })
+    scene.animate = drawCalgary(s, { w, h, skyTop: 4, horizon: 124, mode: scene.mode })
     if (scene.mode === 'night') drawStars(s, w, 84)
   }
   draw()

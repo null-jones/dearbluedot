@@ -110,7 +110,7 @@ a:hover { text-decoration-color: var(--lamp); }
 .print p { color: #fff !important; font-size: 19px; line-height: 1.2; margin-top: 14px; }
 
 .calgary { padding-top: 70px; }
-.view { height: calc(var(--px) * 176); }
+.view { height: calc(var(--px) * 192); }
 
 .letter footer { display: flex; flex-wrap: wrap; gap: 6px 32px; padding-block: 0 32px; font-size: 16px; color: #d5e7ea; }
 .letter footer a { padding-block: 10px; }

@@ -41,42 +41,57 @@ export function drawStars(ctx, w, bottom, keepClear = []) {
 }
 
 /**
- * Paint the view. `skyTop` to `horizon` is sky, then city, river and bank down
- * to `h`. Returns a function that draws the moving parts over it.
+ * Paint the view. `skyTop` to `horizon` is sky; below it come the city, the
+ * river and the near bank, GROUND rows in all. The sky and mountains go straight
+ * onto `ctx`. Returns a function that draws everything nearer, moving parts and
+ * all, so a cloud can pass behind a tower and a train behind a tree.
  */
+export const GROUND = 60
+
 export function drawCalgary(ctx, { w, h, skyTop, horizon, mode }) {
   const c = SKIES[mode]
   const cx = Math.floor(w / 2)
+  const layer = () => new OffscreenCanvas(w, h).getContext('2d')
+  const city = layer()
+  const near = layer()
+  let pen = ctx
   const px = (x, y, colour, width = 1, height = 1) => {
-    ctx.fillStyle = colour
-    ctx.fillRect(Math.round(x), Math.round(y), width, height)
+    pen.fillStyle = colour
+    pen.fillRect(Math.round(x), Math.round(y), width, height)
   }
 
-  // Sky
-  const bands = c.sky.length - 1
-  for (let y = skyTop; y < horizon; y++) {
-    const t = (y - skyTop) / (horizon - skyTop) * bands
-    const band = Math.floor(t)
-    px(0, y, c.sky[band], w)
-    for (let x = 0; x < w; x++) {
-      if (t - band > threshold(x, y)) px(x, y, c.sky[Math.min(bands, band + 1)])
-    }
-  }
-  if (mode === 'night') drawSprite(ctx, 'moon', cx + Math.floor(w * .27), horizon - 92)
-  if (mode === 'dusk') drawChinook()
+  const base = horizon + 4 // where the towers stand
+  const river = { top: base + 5, bottom: base + 29 }
+  const lamps = []
+  const bridge = { length: Math.min(98, Math.floor(w * .56)) }
+  bridge.left = Math.max(9, cx - 34 - bridge.length)
+
+  drawSky()
   drawMountains()
   drawHills()
-
-  const base = horizon + 4
-  const lamps = []
-  px(0, base - 3, c.hills[1], w, 4)
+  pen = city
   drawCity()
-  const river = { top: base + 1, bottom: base + 17 }
-  px(0, river.top, c.river[0], w, river.bottom - river.top + 4)
-  px(0, river.top, c.tree[1], w)
-  drawBank()
-  drawBridge(cx - Math.min(w * .36, 118) - 8, river.top + 4)
-  drawSprite(ctx, 'mailbox', cx + Math.min(Math.floor(w * .3), 96), river.bottom - 2)
+  drawFarBank()
+  drawRiver()
+  pen = near
+  drawFarTrees()
+  drawNearBank()
+  drawBridge()
+  drawForeground()
+
+  function drawSky() {
+    const bands = c.sky.length - 1
+    for (let y = skyTop; y < horizon; y++) {
+      const t = (y - skyTop) / (horizon - skyTop) * bands
+      const band = Math.floor(t)
+      px(0, y, c.sky[band], w)
+      for (let x = 0; x < w; x++) {
+        if (t - band > threshold(x, y)) px(x, y, c.sky[Math.min(bands, band + 1)])
+      }
+    }
+    if (mode === 'night') drawSprite(ctx, 'moon', cx + Math.floor(w * .27), horizon - 92)
+    if (mode === 'dusk') drawChinook()
+  }
 
   // A chinook arch: a lid of cloud with a clear, bright band beneath it.
   function drawChinook() {
@@ -94,38 +109,58 @@ export function drawCalgary(ctx, { w, h, skyTop, horizon, mode }) {
     }
   }
 
+  // Two ranges: a pale one far off, then the front range with its big faces.
   function drawMountains() {
+    range(31, { gap: 9, spread: 9, low: 17, tall: 9, slope: .8, snow: 7, body: [c.snow[1], c.peak[0]], ice: [c.snow[0], c.snow[1]] })
+    range(11, { gap: 21, spread: 17, low: 21, tall: 21, slope: .74, snow: 15, body: c.peak, ice: c.snow })
+  }
+
+  function range(seed, { gap, spread, low, tall, slope, snow, body, ice }) {
     const peaks = []
-    for (let x = -10, n = 0; x < w + 20; n++) {
-      peaks.push({ x, top: horizon - 20 - Math.floor(hash(n, 11) * 21), slope: .72 + hash(n, 12) * .5 })
-      x += 11 + Math.floor(hash(n, 13) * 15)
+    for (let x = -14, n = 0; x < w + 30; n++) {
+      peaks.push({
+        x, top: horizon - low - Math.floor(hash(n, seed) * tall),
+        left: slope * (.8 + hash(n, seed + 1) * .5), right: slope * (.8 + hash(n, seed + 2) * .5),
+      })
+      x += gap + Math.floor(hash(n, seed + 3) * spread)
     }
     for (let x = 0; x < w; x++) {
       let owner, top = Infinity
       for (const p of peaks) {
-        const y = p.top + Math.abs(x - p.x) * p.slope + 1.5 * hash(x >> 1, p.x)
+        const away = x - p.x
+        // Shoulders: each slope eases off partway down.
+        const run = Math.abs(away)
+        const y = p.top + (run < 7 ? run * 1.25 : 8.75 + (run - 7) * (away < 0 ? p.left : p.right)) + hash(x >> 1, p.x) * 1.6
         if (y < top) { top = y; owner = p }
       }
       for (let y = Math.floor(top); y < horizon; y++) {
         const below = y - owner.top
-        const ridge = owner.x + 3 * Math.sin(below * .45 + owner.x) + below * .16
-        const side = x < ridge ? 0 : 1
-        const snowline = 9 + 5 * hash(x, owner.x) + (side ? -3 : 2)
-        const gully = hash(x >> 1, (y >> 2) + owner.x) > .72
-        px(x, y, below < snowline && !(gully && below > 4) ? c.snow[side] : c.peak[side])
+        const ridge = owner.x + 2.4 * Math.sin(below * .4 + owner.x) + below * .22
+        const lit = x < ridge
+        // Gullies run down and away from the ridge on both sides.
+        const across = lit ? ridge - x : x - ridge
+        const gully = Math.sin((across * 1.1 - below * .75) + owner.x) > .55
+        const line = snow * (lit ? 1 : .8) + 5 * hash(x >> 1, owner.x) - across * .25
+        const icy = below < line ? !(gully && below > 5) : below < line + 8 && gully && !lit
+        px(x, y, icy ? ice[lit ? 0 : 1] : body[lit !== (gully && below > 8) ? 0 : 1])
       }
     }
   }
 
   function drawHills() {
-    ;[[13, .021, 4, 0], [8, .034, 3, 1]].forEach(([up, f, amp, shade], n) => {
+    ;[[15, .021, 4, 0], [9, .034, 3, 1]].forEach(([up, f, amp, shade], n) => {
       for (let x = 0; x < w; x++) {
         const top = Math.floor(horizon - up - amp * Math.sin(x * f + n * 2.4) - amp * .5 * Math.sin(x * f * 2.7))
-        px(x, top, c.hills[shade], 1, horizon + 4 - top)
-        if (hash(x, n + 40) > .74) px(x, top - 1, c.hills[shade], 1, 1)
+        px(x, top, c.hills[shade], 1, base + 5 - top)
+        // A ragged line of trees along each crest, and a few in the folds
+        const trees = hash(x, n + 40)
+        if (trees > .55) px(x, top - 1, c.hills[1], 1, trees > .8 ? 2 : 1)
+        if (hash(x, n + 44) > .8) px(x, top + 3 + Math.floor(hash(x, n + 45) * 6), c.hills[1], 2, 1)
       }
     })
   }
+
+  /* ── Downtown ──────────────────────────────────────────────────────────── */
 
   // One tower: shaded left to right, windows on a grid. `shape` narrows a row.
   function tower(x, width, height, colours, { shape, windows = 2, lit = c.lit, pattern } = {}) {
@@ -150,152 +185,329 @@ export function drawCalgary(ctx, { w, h, skyTop, horizon, mode }) {
 
   function drawCity() {
     const { glass, stone } = c
-    // The rest of town, thinning out toward the edges.
-    const reach = Math.min(w / 2, 150)
-    for (let x = cx - reach, n = 0; x < cx + reach; n++) {
-      const width = 6 + Math.floor(hash(n, 21) * 6)
-      const near = 1 - Math.abs(x + 4 - cx) / reach
-      const height = 5 + Math.floor(near * 25 * (.55 + hash(n, 22) * .6))
-      tower(x, width, height, hash(n, 23) > .5 ? glass : stone)
-      x += width + (hash(n, 24) > .7 - near * .5 ? 0 : 3)
+    const dome = w > 190 ? cx + 80 : Infinity
+    // The rest of town, thinning out toward the edges. Two rows, back then front.
+    const reach = Math.min(w / 2 + 6, 154)
+    for (const [seed, tall, short] of [[21, 31, 9], [121, 17, 5]]) {
+      for (let x = cx - reach, n = 0; x < cx + reach; n++) {
+        const width = 6 + Math.floor(hash(n, seed) * 6)
+        const close = 1 - Math.abs(x + 4 - cx) / reach
+        const height = short + Math.floor(close * tall * (.5 + hash(n, seed + 1) * .6))
+        const colours = hash(n, seed + 2) > .5 ? glass : stone
+        if (x + width < dome - 1 || x > dome + 39) {
+          tower(x, width, height, colours, { windows: hash(n, seed + 5) > .7 ? 3 : 2 })
+          // Something on the roof
+          if (hash(n, seed + 4) > .5) px(x + 2, base - height - 2, colours[2], 3, 2)
+          if (hash(n, seed + 4) > .82) px(x + 3, base - height - 5, colours[2], 1, 3)
+        }
+        x += width + (hash(n, seed + 3) > .75 - close * .5 ? 0 : 3)
+      }
     }
     const at = n => cx + n
-    // Bankers Hall: twins, one crown square to the other
-    for (const [x, height] of [[-34, 46], [-24, 49]]) {
-      tower(at(x), 9, height, stone, { shape: j => j < 2 ? [3, 6] : j < 4 ? [2, 7] : j < 7 ? [1, 8] : [0, 9] })
-      px(at(x) + 2, base - height + 4, LAMP, 5)
-    }
     // Eighth Avenue Place: a cut-glass top
-    tower(at(-48), 11, 50, glass, { shape: j => [Math.max(0, 6 - j), 11] })
-    // Suncor Energy Centre
-    tower(at(-60), 10, 45, stone, { shape: j => [0, Math.min(10, 4 + j)] })
+    tower(at(-47), 11, 49, glass, { shape: j => [Math.max(0, 7 - j), 11] })
+    // Suncor Energy Centre: a slab with one shoulder cut away
+    tower(at(-60), 11, 44, stone, { shape: j => [0, Math.min(11, 4 + j)] })
+    // Bankers Hall: twins under gilded crowns
+    for (const [x, height] of [[-34, 45], [-23, 49]]) {
+      tower(at(x), 9, height, stone, { shape: j => j < 2 ? [3, 6] : j < 4 ? [2, 7] : j < 7 ? [1, 8] : [0, 9] })
+      px(at(x) + 3, base - height, LAMP, 3)
+      px(at(x) + 1, base - height + 7, LAMP, 7)
+    }
     // Brookfield Place: tallest, with soft corners
     tower(at(14), 13, 63, glass, { shape: j => j < 1 ? [2, 11] : j < 3 ? [1, 12] : [0, 13], windows: 3 })
     // The Bow: a crescent under a lattice
-    tower(at(29), 18, 59, glass, {
-      shape: j => [Math.max(0, 3 - j * .7), 18 - Math.max(0, 2 - j)],
-      pattern: (i, j) => (i + j) % 12 === 0 || (i - j + 120) % 12 === 0 ? glass[0]
-        : i > 6 && i < 11 ? glass[2]
-          : j % 2 && i % 2 && hash(i, j + 5) < c.lit * .8 ? LAMP : undefined,
+    tower(at(29), 19, 58, glass, {
+      shape: j => [Math.max(0, 4 - j * .8), 19 - Math.max(0, 3 - j)],
+      pattern: (i, j) => {
+        // The lattice bunches up at the sides, where the wall curves away.
+        const around = Math.round(Math.asin(Math.max(-1, Math.min(1, (i - 9) / 9.5))) * 9)
+        if ((around + j + 120) % 12 === 0 || (around - j + 120) % 12 === 0) return glass[0]
+        if (j % 2 && i % 2 && hash(i, j + 5) < c.lit * .8) return LAMP
+        return i > 13 ? glass[2] : i > 9 && j % 2 ? glass[2] : glass[1]
+      },
     })
-    // Telus Sky: a slim twist of stacked pixels
-    tower(at(50), 13, 55, glass, {
-      shape: j => [Math.max(0, 4 - j * .09) + (j >> 2) % 2, 13 - Math.max(0, 2 - j * .05)],
-      pattern: (i, j) => ((i >> 1) + (j >> 1)) % 2 ? (hash(i >> 1, (j >> 1) + 9) < c.lit * .7 ? LAMP : glass[0]) : glass[1],
+    // Telus Sky: stacked boxes that twist as they climb
+    tower(at(51), 14, 54, glass, {
+      shape: j => [Math.max(0, 5 - j * .11) + (j >> 2) % 2, 14 - Math.max(0, 2 - j * .06)],
+      pattern: (i, j) => ((i >> 1) + (j >> 1)) % 2 ? (hash(i >> 1, (j >> 1) + 9) < c.lit * .7 ? LAMP : glass[0]) : glass[i > 9 ? 2 : 1],
     })
-    drawCalgaryTower(at(2))
-    if (w > 190) drawSaddledome(at(76))
+    drawCalgaryTower(at(1))
+    if (dome < Infinity) drawSaddledome(dome)
   }
 
   function drawCalgaryTower(x) {
     const red = mode === 'day' || mode === 'dawn' ? POST : '#a83a3c'
     const [light, mid, dark] = c.stone
-    px(x + 1, base - 40, light, 1, 40)
-    px(x + 2, base - 40, mid, 2, 40)
-    px(x + 4, base - 40, dark, 1, 40)
-    px(x, base - 5, mid, 6, 5)
-    ;[[-1, 8, mid], [-3, 12, light], [-4, 14, red], [-4, 14, c.lit ? LAMP : c.glass[2]], [-3, 12, red], [-1, 8, light], [0, 6, red], [1, 4, mid]]
-      .forEach(([dx, width, colour], n) => px(x + dx, base - 41 - n, colour, width))
-    px(x + 2, base - 53, dark, 2, 5)
-    px(x + 2, base - 57, light, 1, 4)
-    px(x + 2, base - 58, POST, 1, 1)
+    // The shaft flares where it meets the ground and the pod
+    for (let j = 0; j < 42; j++) {
+      const flare = j < 4 ? 1 : 0
+      px(x + 1 - flare, base - 1 - j, light, 1 + flare)
+      px(x + 2, base - 1 - j, mid, 2)
+      px(x + 4, base - 1 - j, dark, 1 + flare)
+    }
+    ;[[0, 6, mid], [-1, 8, light], [-3, 12, red], [-4, 14, c.lit ? LAMP : c.glass[2]], [-4, 14, light],
+      [-4, 14, red], [-3, 12, red], [-1, 8, mid], [0, 6, red], [1, 4, red]]
+      .forEach(([dx, width, colour], n) => {
+        px(x + dx, base - 42 - n, colour, width)
+        if (n > 0 && n < 8) px(x + dx + width - 2, base - 42 - n, colour === red ? '#a83430' : dark, 2)
+      })
+    px(x + 2, base - 55, mid, 2, 4)
+    px(x + 2, base - 60, light, 1, 5)
+    px(x + 2, base - 61, POST)
   }
 
+  // The Saddledome: a dipped roof slung between two high ends
   function drawSaddledome(x) {
     const [light, mid, dark] = c.stone
-    for (let i = 0; i < 34; i++) {
-      const u = (i - 16.5) / 17
-      const roof = Math.round(8 + 5 * u * u)
-      const foot = Math.round(Math.max(0, 6 * (u * u - .55)))
-      px(x + i, base - roof, light, 1, 2)
-      px(x + i, base - roof + 2, i % 4 === 0 ? dark : mid, 1, roof - 2 - foot)
-      if (c.lit && i % 3 === 1 && foot === 0) px(x + i, base - 3, LAMP)
+    for (let i = 0; i < 38; i++) {
+      const u = (i - 18.5) / 19
+      const roof = Math.round(8 + 6 * u * u)
+      const foot = Math.round(Math.max(0, 9 * (Math.abs(u) - .62)))
+      px(x + i, base - roof, light, 1, 1)
+      px(x + i, base - roof + 1, i % 3 ? mid : light, 1, 2)
+      px(x + i, base - roof + 3, dark, 1, Math.max(0, roof - 3 - foot))
+      if (i % 3 === 0) px(x + i, base - roof + 3, mid, 1, Math.max(0, roof - 3 - foot))
+      else if (c.lit && foot === 0) px(x + i, base - 3, LAMP)
+    }
+  }
+
+  // Trees, the riverside path and a stone wall, along the water downtown
+  function drawFarBank() {
+    px(0, base, c.hills[1], w, 3)
+    px(0, base + 3, c.stone[1], w)
+    px(0, base + 4, c.stone[2], w)
+    for (let x = 0; x < w; x += 5) px(x, base + 3, c.stone[2])
+  }
+
+  /* ── The Bow ───────────────────────────────────────────────────────────── */
+
+  function drawRiver() {
+    px(0, river.top, c.river[0], w, river.bottom - river.top + 8)
+    // The skyline, upside down and stretched, broken up by the current
+    const seen = city.getImageData(0, 0, w, base).data
+    const lamp = [1, 3, 5].map(i => parseInt(LAMP.slice(i, i + 2), 16))
+    for (let d = 1; d < river.bottom - river.top; d++) {
+      if (d % 5 === 4) continue
+      const y = river.top + d
+      const up = base - 1 - Math.floor(d * 2.7)
+      const sway = Math.round(Math.sin(d * 1.3) * (.6 + d * .07))
+      for (let x = 0; x < w; x++) {
+        const from = x + sway
+        if (from < 0 || from >= w) continue
+        const o = 4 * (up * w + from)
+        if (!seen[o + 3]) continue
+        const light = lamp.every((v, i) => Math.abs(seen[o + i] - v) < 6)
+        px(x, y, light && hash(x, d) > .45 ? LAMP : c.water)
+      }
+    }
+    px(0, river.top, c.tree[1], w)
+  }
+
+  // Where the near bank starts, at each x. On the left it stands up into a
+  // headland, so the bridge can leave it almost level.
+  function shore(x) {
+    const t = Math.max(0, Math.min(1, (x - bridge.left - 3) / 30))
+    const head = 13 * (1 - t * t * (3 - 2 * t))
+    return river.bottom + Math.round(1.6 * Math.sin(x * .043 + .6) + Math.sin(x * .13 + 1) - head)
+  }
+
+  function drawNearBank() {
+    for (let x = 0; x < w; x++) {
+      const top = shore(x)
+      px(x, top, c.bank, 1, h - top)
+      px(x, top, hash(x >> 1, 61) > .4 ? c.stone[2] : c.bank) // river stones
+      if (hash(x, 62) > .62) px(x, top + 1, c.hills[0])
+      for (let n = 0; n < 2; n++) {
+        const y = top + 3 + Math.floor(hash(x, 63 + n) * 15)
+        if (hash(x, 66 + n) > .74) px(x, y, c.hills[0], 1, 1)
+        if (hash(x, 68 + n) > .8) px(x, y + 2, c.tree[0], 1, 1)
+      }
+      // The path, from the bridge along the bank
+      const path = trail(x)
+      if (path) {
+        px(x, path, c.stone[1], 1, 2)
+        if (hash(x >> 1, 69) > .5) px(x, path + 1, c.stone[2])
+      }
+      // The bank gives way to space, where the footer sits.
+      for (let y = river.bottom + 17; y < h; y++) {
+        if ((y - river.bottom - 17) / 9 > threshold(x, y)) px(x, y, SPACE)
+      }
+    }
+  }
+  function trail(x) {
+    const from = bridge.left - 1
+    if (x < from) return 0
+    const t = Math.min(1, (x - from) / 42)
+    return Math.round(shore(bridge.left) + 5 + 18 * t * t * (3 - 2 * t) + 1.4 * Math.sin((x - from) * .05) * t)
+  }
+
+  /*
+   * The Peace Bridge: a red steel helix with a glass roof, straight across with
+   * nothing standing in the river. It leaves the near bank on the left and
+   * shrinks as it goes, to land on the path downtown.
+   */
+  function drawBridge() {
+    const { left, length } = bridge
+    const dim = mode === 'night' || mode === 'dusk'
+    const [bright, red, deep] = dim ? [POST, '#b63c3a', '#7c2c3a'] : ['#ef7a62', POST, '#a83430']
+    const inside = c.lit ? '#fbe3ae' : c.glass[0]
+    const start = shore(left) + 2
+    const end = base + 3
+    const [light, mid, dark] = c.stone
+    // Footings
+    px(left - 4, start - 1, light, 12)
+    px(left - 4, start, mid, 12, 3)
+    px(left + 5, start, dark, 3, 3)
+    px(left + length - 5, end, mid, 7, 2)
+    px(left + length - 5, end - 1, light, 7)
+
+    let twist = 0
+    for (let i = 0; i < length; i++) {
+      const t = i / (length - 1)
+      const x = left + i
+      const deck = Math.round(start + (end - start) * t) - 1
+      const tall = 13 - 6 * t
+      // Open, rounded mouths at both ends
+      const mouth = Math.min(i, length - 1 - i)
+      const top = deck - Math.round(tall * Math.sqrt(1 - Math.max(0, 1 - (mouth + 1) / 4) ** 2))
+
+      // Its shadow, on the water below
+      const drop = deck + Math.round(11 - 8 * t)
+      if (drop < shore(x) && i > 6) px(x, drop, c.tree[1], 1, t < .6 ? 2 : 1)
+
+      px(x, top, inside, 1, deck - top)
+      if (mouth < 4) px(x, top, i < 4 ? deep : inside, 1, deck - top)
+      px(x, top, bright)
+      px(x, top + 1, red)
+      // Two ribbons wind around it, crossing as they go
+      const room = Math.round(tall) - 4
+      twist += 1 / (room * 1.75)
+      for (const phase of [0, .5]) {
+        const swing = Math.abs(((twist + phase) % 1) * 2 - 1)
+        if (mouth > 2) px(x, deck - 2 - Math.round(swing * room), red)
+      }
+      px(x, deck - 1, red)
+      px(x, deck, deep)
     }
   }
 
   function spruce(x, y, size) {
     for (let j = 0; j < size; j++) {
-      const half = Math.floor((j % 4) * .8 + j * .22)
+      const half = Math.floor((j % 4) * .8 + j * .2)
       px(x - half, y - size + j, c.tree[0], half + 1)
       px(x + 1, y - size + j, c.tree[1], half)
+      if (j % 4 === 3) px(x - half, y - size + j, c.hills[1], Math.min(2, half))
     }
     px(x, y, c.tree[1], 1, 2)
   }
 
-  function drawBank() {
-    for (let x = 0; x < w; x++) {
-      const top = river.bottom + Math.round(1.6 * Math.sin(x * .05) + 1.2 * Math.sin(x * .13 + 1))
-      px(x, top, c.bank, 1, h - top)
-      if (hash(x, 61) > .5) px(x, top - 1, c.bank)
-      if (hash(x, 62) > .8) px(x, top + 2 + Math.floor(hash(x, 63) * 9), c.hills[0])
-      // The bank gives way to ink, where the footer sits.
-      for (let y = river.bottom + 8; y < h; y++) {
-        if ((y - river.bottom - 8) / 8 > threshold(x, y)) px(x, y, SPACE)
+  function aspen(x, y, size) {
+    px(x, y - size + 3, c.stone[0], 1, size - 2)
+    const wide = Math.max(2, Math.round(size * .28))
+    for (let j = 0; j < size - 3; j++) {
+      const half = Math.round(wide * Math.sin(Math.PI * (j + 1) / (size - 2)) + .3)
+      for (let i = -half; i <= half; i++) {
+        if (hash(x + i, y + j) > .97) continue
+        px(x + i, y - size + j, i < 0 || j < 2 ? c.hills[0] : c.tree[0])
       }
-    }
-    for (let n = 0; n < w / 11; n++) {
-      const x = Math.floor(hash(n, 71) * w)
-      const middle = Math.abs(x - cx) < Math.min(w * .3, 100)
-      if (!middle || n % 7 === 0) spruce(x, river.bottom + 2 + Math.floor(hash(n, 72) * 6), 9 + Math.floor(hash(n, 73) * (middle ? 4 : 13)))
     }
   }
 
-  // The Peace Bridge: a red helix over the Bow
-  function drawBridge(x, y) {
-    const red = mode === 'night' || mode === 'dusk' ? '#b63c3a' : POST
-    const width = 62
-    for (let i = 0; i < width; i++) {
-      const end = Math.min(i, width - 1 - i)
-      const top = end < 3 ? 3 - end : 0
-      px(x + i, y + top, red)
-      px(x + i, y + 8 - Math.min(top, 1), red)
-      if (end > 1) {
-        const k = i % 8
-        px(x + i, y + 1 + Math.abs(k - 4) * 1.6, red)
-        if (c.lit) px(x + i, y + 6, i % 2 ? LAMP : c.tree[1])
+  function drawFarTrees() {
+    // Small trees across the water, in front of the train
+    for (let n = 0; n < w / 4; n++) {
+      const x = Math.floor(hash(n, 171) * w)
+      const landing = bridge.left + bridge.length
+      if (Math.abs(x - landing) < 8) continue
+      const size = 2 + Math.floor(hash(n, 172) * 3)
+      px(x, base + 2 - size, c.tree[0], 2, size)
+      px(x + 2, base + 3 - size, c.tree[1], 1, size - 1)
+      px(x - 1, base + 4 - size, c.tree[0], 1, size - 2)
+    }
+  }
+
+  function shrub(x, y, size) {
+    for (let j = 0; j < size; j++) {
+      const half = Math.round(size * Math.sqrt(1 - ((size - j - 1) / size) ** 2))
+      px(x - half, y - size + j, j < 2 ? c.hills[0] : c.tree[0], half)
+      px(x, y - size + j, c.tree[j < 1 ? 0 : 1], half)
+    }
+  }
+
+  function drawForeground() {
+    // Trees at the edges frame the view and leave the bridge and river open
+    const box = cx + Math.min(Math.floor(w * .3), 92)
+    const trees = []
+    for (let n = 0; n < w / 9; n++) {
+      const x = Math.floor(hash(n, 71) * w)
+      const onBridge = x > bridge.left - 9 && x < bridge.left + bridge.length + 6
+      const open = Math.abs(x - cx) < 64 || Math.abs(x - box) < 13
+      if (onBridge || open) continue
+      trees.push([x, shore(x) + 2 + Math.floor(hash(n, 72) * 9), hash(n, 73), hash(n, 74)])
+    }
+    // A small stand on the headland, behind the bridge's landing
+    if (bridge.left > 24) {
+      for (const [back, down, size, kind] of [[25, 6, .8, 0], [18, 9, .3, 1], [12, 13, .5, 0]]) {
+        trees.push([bridge.left - back, shore(bridge.left - back) + down, size, kind])
       }
     }
-    px(x - 5, y + 7, c.tree[1], 6, 2)
-    px(x + width - 1, y + 7, c.tree[1], 6, 2)
+    trees.sort((a, b) => a[1] - b[1]).forEach(([x, y, size, kind]) =>
+      kind > .68 ? aspen(x, y, 13 + Math.floor(size * 8)) : spruce(x, y, 12 + Math.floor(size * 14)))
+
+    // Low brush in front of the path, and a pair of geese who own the place
+    const geese = cx - Math.floor(w * .06)
+    for (let n = 0; n < w / 13; n++) {
+      const x = Math.floor(hash(n, 271) * w)
+      const y = river.bottom + 13 + Math.floor(hash(n, 272) * 5)
+      if (Math.abs(x - geese - 6) > 15 && Math.abs(x - box) > 12) shrub(x, y, 2 + Math.floor(hash(n, 273) * 3))
+    }
+    drawSprite(near, 'goose', geese, trail(geese) - 1)
+    drawSprite(near, 'grazing', geese + 11, trail(geese) + 2)
+
+    const y = trail(box) - 11
+    drawSprite(near, 'mailbox', box, y)
+    drawSprite(near, 'writer', box - 9, y + 2)
   }
+
+  /* ── What moves ────────────────────────────────────────────────────────── */
 
   return function animate(live, step) {
     const dot = (x, y, colour, width = 1, height = 1) => {
       live.fillStyle = colour
       live.fillRect(Math.floor(x), Math.floor(y), width, height)
     }
-    // Lights go off and on again
-    lamps.forEach(([x, y, off], n) => hash(n, Math.floor(step / 40 + n * .37)) > .6 && dot(x, y, off))
-    // The CTrain
-    const run = w + 160
-    const x = (step * .9) % run - 60
-    for (let car = 0; car < 3; car++) {
-      drawSprite(live, 'train', Math.floor(x) + car * 15, base - 3, { i: c.lit ? LAMP : c.glass[2] })
-    }
-    // Light on the river
-    for (let n = 0; n < w / 5; n++) {
-      const y = river.top + 2 + Math.floor(hash(n, 81) * (river.bottom - river.top - 5))
-      const beat = Math.floor(step / 7 + hash(n, 82) * 9)
-      if (hash(n, beat) < .35) continue
-      const left = Math.floor(hash(n, 83) * w)
-      const colour = hash(n, 84) > .86 && Math.abs(left - cx) < 80 ? c.river[2] : c.river[1]
-      const row = river.top + 4
-      const bridge = cx - Math.min(w * .36, 118) - 8
-      if (y >= row && y < row + 9 && left > bridge - 8 && left < bridge + 68) continue
-      dot(left, y, colour, 2 + Math.floor(hash(n, 85) * 5))
-    }
     if (mode === 'day' || mode === 'dawn') {
-      for (let n = 0; n < 1 + w / 130; n++) {
+      for (let n = 0; n < 1 + w / 110; n++) {
         const span = w + 60
         const left = (hash(n, 91) * span + step * (.05 + .03 * hash(n, 92))) % span - 30
-        const y = horizon - 78 + Math.floor(hash(n, 93) * 26)
-        const long = 14 + Math.floor(hash(n, 94) * 12)
+        const y = horizon - 80 + Math.floor(hash(n, 93) * 34)
+        const long = 14 + Math.floor(hash(n, 94) * 14)
         const [top, under] = mode === 'day' ? [CLOUD[3], CLOUD[2]] : ['#fde3d2', '#d9a9b6']
-        dot(left + 4, y - 3, top, long - 11, 1)
-        dot(left + 2, y - 2, top, long - 6, 1)
+        dot(left + 5, y - 4, top, long - 14, 1)
+        dot(left + 3, y - 3, top, long - 9, 1)
+        dot(left + 2, y - 2, top, long - 5, 1)
         dot(left, y - 1, top, long, 1)
         dot(left + 1, y, under, long - 1, 1)
       }
     }
+    live.drawImage(city.canvas, 0, 0)
+    // Lights go off and on again
+    lamps.forEach(([x, y, off], n) => hash(n, Math.floor(step / 40 + n * .37)) > .6 && dot(x, y, off))
+    // The CTrain
+    const x = (step * .9) % (w + 160) - 60
+    for (let car = 0; car < 3; car++) {
+      drawSprite(live, 'train', Math.floor(x) + car * 15, base - 2, { i: c.lit ? LAMP : c.glass[2] })
+    }
+    // Light on the river
+    for (let n = 0; n < w / 4; n++) {
+      if (hash(n, Math.floor(step / 7 + hash(n, 82) * 9)) < .4) continue
+      const y = river.top + 2 + Math.floor(hash(n, 81) * (river.bottom - river.top - 4))
+      const close = (y - river.top) / (river.bottom - river.top)
+      const left = Math.floor(hash(n, 83) * w)
+      const colour = hash(n, 84) > .86 ? c.river[2] : c.river[1]
+      dot(left, y, colour, 2 + Math.floor(hash(n, 85) * 3 + close * 4))
+    }
+    live.drawImage(near.canvas, 0, 0)
   }
 }
