@@ -1,6 +1,6 @@
 // Calgary in pixels: the Rockies, downtown, the Peace Bridge and a mailbox.
-import { CLOUD, LAMP, POST, SKIES, SPACE } from './palette.js'
-import { drawSprite } from './sprites.js'
+import { CLOUD, LAMP, POST, SKIES, SPACE } from './palette.js?v=2b36f436'
+import { drawSprite } from './sprites.js?v=2b36f436'
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 const threshold = (x, y) => (BAYER[(y & 3) * 4 + (x & 3)] + .5) / 16

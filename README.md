@@ -18,6 +18,15 @@ serves the `main` branch as it is, so pushing to `main` publishes.
 Add `?sky=dawn`, `day`, `dusk` or `night` to the address to see each sky.
 Otherwise it follows the sun in Calgary.
 
+## Before you push
+
+After changing any script or stylesheet:
+
+    python3 tools/version.py
+
+It gives the files new addresses, so returning visitors never get a mix of old
+and new ones.
+
 ## When Little Blue Marble opens
 
 Change “Opening soon” in `index.html`.
