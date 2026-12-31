@@ -1,6 +1,6 @@
 // Calgary in pixels: the Rockies, downtown, the Peace Bridge and a mailbox.
-import { CLOUD, LAMP, POST, SKIES, SPACE } from './palette.js?v=aab9e711'
-import { drawSprite } from './sprites.js?v=aab9e711'
+import { CLOUD, LAMP, POST, SKIES, SPACE } from './palette.js?v=bc1c4625'
+import { drawSprite, SPRITES } from './sprites.js?v=bc1c4625'
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 const threshold = (x, y) => (BAYER[(y & 3) * 4 + (x & 3)] + .5) / 16
@@ -54,6 +54,8 @@ export function drawCalgary(ctx, { w, h, skyTop, horizon, mode }) {
   const layer = () => new OffscreenCanvas(w, h).getContext('2d')
   const city = layer()
   const near = layer()
+  const ribs = layer() // the bridge's near side, in front of whoever is crossing
+  const brush = layer() // in front of the path: shrubs, the mailbox and its writer
   let pen = ctx
   const px = (x, y, colour, width = 1, height = 1) => {
     pen.fillStyle = colour
@@ -63,6 +65,7 @@ export function drawCalgary(ctx, { w, h, skyTop, horizon, mode }) {
   const base = horizon + 4 // where the towers stand
   const river = { top: base + 5, bottom: base + 29 }
   const lamps = []
+  const geese = cx - Math.floor(w * .05) // a pair of them, who own the place
   const bridge = { length: Math.min(108, Math.floor(w * .62)) }
   bridge.left = Math.max(12, cx - 22 - bridge.length)
 
@@ -78,6 +81,7 @@ export function drawCalgary(ctx, { w, h, skyTop, horizon, mode }) {
   drawNearBank()
   drawBridge()
   drawForeground()
+  const { route, people } = plan()
 
   function drawSky() {
     const bands = c.sky.length - 1
@@ -377,6 +381,7 @@ export function drawCalgary(ctx, { w, h, skyTop, horizon, mode }) {
     const start = up => up > -.5 ? cut * (up + .5) / 1.5 : cut * (-.5 - up)
 
     const paint = new Map()
+    const cover = new Map()
     const dot = (x, y, colour) => paint.set(Math.round(y) * w + Math.round(x), colour)
     const steps = length * 5
     const turns = Math.round(length / 11) / 2
@@ -416,13 +421,18 @@ export function drawCalgary(ctx, { w, h, skyTop, horizon, mode }) {
       if (!facing(a)) return
       const [x, y] = wall(s, a)
       const arm = inside < 3.2 && up > -.6
-      dot(x, y, arm ? steel[up > .2 ? 0 : 1]
+      const pane = !arm && up > -.2 && !ribbon(s, a)
+      const colour = arm ? steel[up > .2 ? 0 : 1]
         : up < -.8 ? steel[3]
           : up < -.55 ? steel[2]
             : ribbon(s, a) ? steel[up > .6 ? 0 : 1]
               : up > .72 ? c.glass[0]
                 : up > .2 ? c.glass[1]
-                  : up > -.2 ? c.glass[2] : rail)
+                  : up > -.2 ? c.glass[2] : rail
+      const n = Math.round(y) * w + Math.round(x)
+      paint.set(n, colour)
+      if (pane) cover.delete(n)
+      else cover.set(n, colour)
     })
 
     // White footings, one on each bank
@@ -435,6 +445,9 @@ export function drawCalgary(ctx, { w, h, skyTop, horizon, mode }) {
     footing(left - 9, foot, 15)
     footing(left + length - 4, base + 3, 11)
     paint.forEach((colour, n) => px(n % w, Math.floor(n / w), colour))
+    pen = ribs
+    cover.forEach((colour, n) => px(n % w, Math.floor(n / w), colour))
+    pen = near
   }
 
   function spruce(x, y, size) {
@@ -500,19 +513,107 @@ export function drawCalgary(ctx, { w, h, skyTop, horizon, mode }) {
     trees.sort((a, b) => a[1] - b[1]).forEach(([x, y, size, kind]) =>
       kind > .68 ? aspen(x, y, 13 + Math.floor(size * 8)) : spruce(x, y, 12 + Math.floor(size * 14)))
 
-    // Low brush in front of the path, and a pair of geese who own the place
-    const geese = cx - Math.floor(w * .06)
+    // Low brush in front of the path, clear of the geese
+    pen = brush
     for (let n = 0; n < w / 13; n++) {
       const x = Math.floor(hash(n, 271) * w)
       const y = river.bottom + 13 + Math.floor(hash(n, 272) * 5)
-      if (Math.abs(x - geese - 6) > 15 && Math.abs(x - box) > 12) shrub(x, y, 2 + Math.floor(hash(n, 273) * 3))
+      if (Math.abs(x - geese) > 24 && Math.abs(x - box) > 12) shrub(x, y, 2 + Math.floor(hash(n, 273) * 3))
     }
-    drawSprite(near, 'goose', geese, trail(geese) - 1)
-    drawSprite(near, 'grazing', geese + 11, trail(geese) + 2)
+    pen = near
 
     const y = trail(box) - 11
-    drawSprite(near, 'mailbox', box, y)
-    drawSprite(near, 'writer', box - 9, y + 2)
+    drawSprite(brush, 'mailbox', box, y)
+    drawSprite(brush, 'writer', box - 9, y + 2)
+  }
+
+  /* ── Who is out ────────────────────────────────────────────────────────── */
+
+  /*
+   * One long walk: in along the near path, up to the bridge, over the river and
+   * away along the far bank. It is a list of places, one for each moment, and
+   * people get smaller and slower along it as they get further off.
+   */
+  function plan() {
+    const { left, length } = bridge
+    const foot = shore(left) + 1
+    const route = []
+    const go = (from, to, pace, place) => {
+      const n = Math.ceil(Math.abs(to - from) / pace)
+      for (let i = 0; i < n; i++) {
+        const x = from + (to - from) * i / n
+        route.push({ x, face: Math.sign(to - from), ...place(x, i / n) })
+      }
+    }
+    go(w + 9, left + 32, 1, x => ({ y: trail(x) + 1, size: '', where: 'path' }))
+    go(left + 32, left + 15, .75, x => ({ y: trail(x) + 1, size: 'mid', where: 'path' }))
+    go(left + 15, left + 1, .55, x => ({ y: trail(x) + 1, size: 'small', where: 'path' }))
+    go(left + 1, left - 4, .55, (x, t) => ({ y: trail(left) + 1 - t * (trail(left) - foot), size: 'small', where: 'bridge' }))
+    go(left - 4, left + length + 1, .55, x => ({ y: foot - Math.max(0, x - left) / length * (foot - base - 3), size: 'small', where: 'bridge' }))
+    go(left + length + 1, w + 3, .45, () => ({ y: base + 3, size: 'far', where: 'far' }))
+
+    const jackets = [LAMP, CLOUD[3], '#e79ac0', '#9fd8c4', '#f2a65a']
+    const skin = ['#f0c39a', '#d9a07c', '#a56b4b', '#80503a']
+    const hair = ['#5d3a2e', '#2c2028', '#c98d4b', '#8a8f98']
+    const pick = (list, n, seed) => list[Math.floor(hash(n, seed) * list.length)]
+    const people = []
+    const count = Math.max(4, Math.round(route.length / (mode === 'night' ? 150 : 90)))
+    for (let n = 0; n < count; n++) {
+      const rides = n % 5 === 1 || n % 5 === 3
+      people.push({
+        kind: rides ? 'ride' : 'walk',
+        pace: rides ? .95 + hash(n, 301) * .25 : .3 + hash(n, 301) * .1,
+        way: hash(n, 302) > .5 ? 1 : -1,
+        start: (n + hash(n, 303) * .6) / count * route.length,
+        colours: {
+          j: pick(jackets, n, 304), f: pick(skin, n, 305), h: pick(hair, n, 306), b: pick(jackets, n, 307),
+          ...(c.lit && { l: '#fff3cf', k: rides ? c.stone[0] : SPACE }),
+        },
+      })
+    }
+    return { route, people }
+  }
+
+  /** Where everyone is at this step. */
+  function outNow(step) {
+    return people.map(({ kind, pace, way, start, colours }) => {
+      const gone = step * pace
+      const n = route.length
+      const at = route[Math.floor(((start + way * gone) % n + n) % n)]
+      const stride = { '': 2.4, mid: 2, small: 1.6, far: 1 }[at.size]
+      return { ...at, kind, colours, face: at.face * way, lane: way > 0 ? 0 : 1, frame: Math.floor(gone / stride / (kind === 'ride' ? 1.6 : 1)) % 2 }
+    })
+  }
+  function drawPerson(live, { kind, frame, size, x, y, lane, face, colours }) {
+    const name = `${kind}${frame}${size}`
+    const rows = SPRITES[name]
+    drawSprite(live, name, Math.round(x - rows[0].length / 2), Math.round(y) - rows.length + 1 - (size === 'far' ? 0 : lane), colours, face < 0)
+  }
+
+  /*
+   * Geese. Every so often each picks a new spot nearby and waddles over, then
+   * grazes and looks about. Anyone who comes too close gets hissed at.
+   */
+  function drawGeese(live, step, passing) {
+    for (const [n, home] of [[0, geese - 11], [1, geese + 8]]) {
+      const beat = step + n * 37
+      const turn = Math.floor(beat / 74)
+      const spotAt = k => home + Math.round(hash(k, 311 + n) * 13 - 6)
+      const [from, to] = [spotAt(turn - 1), spotAt(turn)]
+      const since = beat % 74
+      const walk = Math.abs(to - from) * 2.5
+      let x = since < walk ? from + (to - from) * since / walk : to
+      let right = since < walk ? to > from : hash(turn, 313 + n) > .5
+      let pose = since < walk ? (Math.floor(since / 2) % 2 ? 'waddle' : 'goose')
+        : hash(Math.floor(beat / 13), 315 + n) > .35 ? (Math.floor(beat / 3) % 3 ? 'grazing' : 'peck') : 'goose'
+      const near = passing.find(p => p.where === 'path' && Math.abs(p.x - x - 3) < 13)
+      if (near) {
+        right = near.x > x + 3
+        pose = 'hiss'
+      }
+      x = Math.round(x)
+      drawSprite(live, pose, x, trail(home) + 6 + n - SPRITES[pose].length - (pose === 'peck' || pose === 'grazing' ? -1 : 0), {}, right)
+    }
   }
 
   /* ── What moves ────────────────────────────────────────────────────────── */
@@ -553,6 +654,14 @@ export function drawCalgary(ctx, { w, h, skyTop, horizon, mode }) {
       const colour = hash(n, 84) > .86 ? c.river[2] : c.river[1]
       dot(left, y, colour, 2 + Math.floor(hash(n, 85) * 3 + close * 4))
     }
+    const out = outNow(step)
+    const show = where => out.filter(p => p.where === where).sort((a, b) => a.y - b.y).forEach(p => drawPerson(live, p))
+    show('far')
     live.drawImage(near.canvas, 0, 0)
+    show('bridge')
+    live.drawImage(ribs.canvas, 0, 0)
+    show('path')
+    drawGeese(live, step, out)
+    live.drawImage(brush.canvas, 0, 0)
   }
 }

@@ -1,6 +1,6 @@
-import { drawCalgary, drawStars, GROUND } from '../calgary.js?v=aab9e711'
-import { CLOUD, INK, LAMP, LAND, OCEAN, POST, SPACE } from '../palette.js?v=aab9e711'
-import { drawSprite, SPRITES } from '../sprites.js?v=aab9e711'
+import { drawCalgary, drawStars, GROUND } from '../calgary.js?v=bc1c4625'
+import { CLOUD, INK, LAMP, LAND, OCEAN, POST, SPACE } from '../palette.js?v=bc1c4625'
+import { drawSprite, SPRITES } from '../sprites.js?v=bc1c4625'
 
 const PX = 4
 const $ = s => document.querySelector(s)
@@ -52,7 +52,7 @@ for (const [title, colours] of Object.entries(RAMPS)) {
 }
 
 /* Cast */
-for (const [name, label] of Object.entries({ satellite: 'Satellite', letter: 'Letter', mailbox: 'Mailbox', writer: 'Writer', goose: 'Goose', train: 'CTrain', moon: 'Moon' })) {
+for (const [name, label] of Object.entries({ satellite: 'Satellite', letter: 'Letter', mailbox: 'Mailbox', writer: 'Writer', goose: 'Goose', walk0: 'Walker', ride0: 'Cyclist', train: 'CTrain', moon: 'Moon' })) {
   const figure = document.createElement('figure')
   const canvas = document.createElement('canvas')
   drawSprite(size(canvas, SPRITES[name][0].length, SPRITES[name].length, 8), name, 0, 0, name === 'train' ? { i: LAMP } : {})
